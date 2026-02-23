@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Cost Calculator</title>
+  <style>
+    :root {
+      --bg-light: #f4f4f4;
+      --bg-dark: #1f1f1f;
+      --text-light: #333;
+      --text-dark: #f4f4f4;
+      --primary-light: #8b10b4;
+      --primary-dark: #76e2b3;
+      --card-bg-light: white;
+      --card-bg-dark: #2c2c2c;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: var(--bg-light);
+      color: var(--text-light);
+      margin: 0;
+      padding: 0;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      transition: background 0.3s, color 0.3s;
+    }
+
+    body.dark {
+      background: var(--bg-dark);
+      color: var(--text-dark);
+    }
+
+    .calculator {
+      background-color: var(--card-bg-light);
+      padding: 30px;
+      border-radius: 16px;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+      width: 100%;
+      max-width: 420px;
+      transition: background-color 0.4s;
+    }
+
+    body.dark .calculator {
+      background-color: var(--card-bg-dark);
+    }
+
+    h2 {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+
+    label {
+      display: block;
+      font-weight: bold;
+      margin-top: 15px;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 10px;
+      margin-top: 5px;
+      font-size: 16px;
+      border-radius: 8px;
+      border: 1px solid #ccc;
+    }
+
+    body.dark input,
+    body.dark select {
+      background-color: #444;
+      color: #fff;
+      border: 1px solid #666;
+    }
+
+    input[type="checkbox"] {
+      width: auto;
+      margin-right: 8px;
+    }
+
+    .buttons {
+      display: flex;
+      gap: 10px;
+      margin-top: 20px;
+    }
+
+    button {
+      flex: 1;
+      padding: 12px;
+      background-color: var(--primary-light);
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-size: 16px;
+      cursor: pointer;
+    }
+
+    body.dark button {
+      background-color: var(--primary-dark);
+      color: #000;
+    }
+
+    button:hover {
+      opacity: 0.9;
+    }
+
+    #result {
+      margin-top: 20px;
+      font-size: 18px;
+      font-weight: bold;
+      text-align: left;
+    }
+
+    .theme-switch {
+      position: absolute;
+      top: 20px;
+      right: 20px;
+    }
+
+    .time-toggle {
+      margin-top: 10px;
+      font-size: 14px;
+    }
+
+    .flex-time {
+      display: flex;
+      gap: 10px;
+    }
+
+    .hidden {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="theme-switch">
+    <label><input type="checkbox" id="modeToggle"> Dark Mode</label>
+  </div>
+
+  <div class="calculator">
+    <h2>Cost Calculator</h2>
+
+    <div class="time-toggle">
+      <label><input type="checkbox" id="timeModeToggle"> Use Decimal Time (e.g., 2.75 hours)</label>
+    </div>
+
+    <div id="timeInputsHM">
+      <label>Time:</label>
+      <div class="flex-time">
+        <input type="number" id="hours" min="0" placeholder="Hours">
+        <input type="number" id="minutes" min="0" max="59" placeholder="Minutes">
+      </div>
+    </div>
+
+    <div id="timeInputDecimal" class="hidden">
+      <label for="timeDecimal">Time (decimal hours):</label>
+      <input type="number" id="timeDecimal" min="0" step="0.01" placeholder="e.g. 2.75">
+    </div>
+
+    <label for="weight">Weight (grams):</label>
+    <input type="number" id="weight" min="0" step="0.1" placeholder="e.g. 150">
+
+    <label for="material">Material Type:</label>
+    <select id="material">
+      <option value="ABS">ABS </option>
+      <option value="PLA">PLA </option>
+    </select>
+
+    <label>
+      <input type="checkbox" id="supporters">
+      Add Support Structures 
+    </label>
+
+    <div class="buttons">
+      <button onclick="calculateCost()">Calculate</button>
+      <button onclick="downloadCost()">Download</button>
+    </div>
+
+    <div id="result"></div>
+  </div>
+
+  <script>
+    const modeToggle = document.getElementById('modeToggle');
+    const timeToggle = document.getElementById('timeModeToggle');
+    const timeHM = document.getElementById('timeInputsHM');
+    const timeDecimal = document.getElementById('timeInputDecimal');
+    let lastResultText = '';
+
+    modeToggle.addEventListener('change', () => {
+      document.body.classList.toggle('dark');
+    });
+
+    timeToggle.addEventListener('change', () => {
+      if (timeToggle.checked) {
+        timeHM.classList.add('hidden');
+        timeDecimal.classList.remove('hidden');
+      } else {
+        timeHM.classList.remove('hidden');
+        timeDecimal.classList.add('hidden');
+      }
+    });
+
+    function calculateCost() {
+      let time = 0;
+      let timeDisplay = '';
+
+      if (timeToggle.checked) {
+        const decimal = parseFloat(document.getElementById("timeDecimal").value) || 0;
+        time = decimal;
+        const h = Math.floor(decimal);
+        const m = Math.round((decimal - h) * 60);
+        timeDisplay = `${h} hours ${m} minutes`;
+      } else {
+        const hours = parseFloat(document.getElementById("hours").value) || 0;
+        const minutes = parseFloat(document.getElementById("minutes").value) || 0;
+        if (minutes >= 60) {
+          alert("Minutes should be less than 60.");
+          return;
+        }
+        time = hours + minutes / 60;
+        timeDisplay = `${hours} hours ${minutes} minutes`;
+      }
+
+      const weight = parseFloat(document.getElementById("weight").value) || 0;
+      const material = document.getElementById("material").value;
+      const supporters = document.getElementById("supporters").checked;
+
+      const materialCostPerGram = material === "ABS" ? 7 : 6;
+      const machineCostPerHour = 100;
+      const energyCostPerHour = 50;
+      const labourCost = 100;
+      const supporterCost = supporters ? 100 : 0;
+
+      const totalMaterialCost = weight * materialCostPerGram;
+      const totalMachineCost = time * machineCostPerHour;
+      const totalEnergyCost = time * energyCostPerHour;
+
+      const totalCost = totalMaterialCost + totalMachineCost + totalEnergyCost + labourCost + supporterCost;
+      const sellingPrice = totalCost * 1.85;
+      const profit = sellingPrice - totalCost;
+
+      document.getElementById("result").innerHTML = `
+       
+        <p><strong>Total Price:</strong> ${sellingPrice.toFixed(2)} LKR</p>
+           `;
+
+      lastResultText = `
+--- Cost Calculator Result ---
+Time: ${timeDisplay}
+Weight: ${weight} grams
+Material: ${material}
+Supporters: ${supporters ? "Yes" : "No"}
+
+
+
+Selling Price: ${sellingPrice.toFixed(2)} LKR
+-------------------------------
+`.trim();
+    }
+
+    function downloadCost() {
+      if (!lastResultText) {
+        alert("Please calculate the cost first.");
+        return;
+      }
+
+      const blob = new Blob([lastResultText], { type: 'text/plain' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
+      a.href = url;
+      a.download = `Cost_Report_${timestamp}.txt`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+  </script>
+</body>
+</html>
